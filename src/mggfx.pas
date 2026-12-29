@@ -40,15 +40,22 @@ var
 procedure Clear(C: TColor);
 procedure FillRect(X, Y, W, H: Single; C: TColor);
 procedure FrameRect(X, Y, W, H: Single; C: TColor);
-{ The built in 8x8 font. }
+{ The built in font: a character is 8 * Scale wide and 16 * Scale high.  Even scales use the
+  16x32 drawing of it, so Scale 1 and 2 are as fine as the screen allows. }
 procedure DrawText(X, Y: Single; const S: string; C: TColor = $FFFFFFFF; Scale: Integer = 1);
 procedure DrawTextCentered(Y: Single; const S: string; C: TColor = $FFFFFFFF; Scale: Integer = 1);
 procedure SaveScreen(const FileName: string);
+procedure FreeFonts;   { called by mgApp before the renderer goes }
 
 implementation
 
 uses
   mgStore;
+
+{$I mgfontdata.inc}
+
+var
+  FontImg: array[Boolean] of TImage;   { small, big }
 
 procedure SetColor(C: TColor);
 begin
@@ -147,12 +154,53 @@ begin
   SDL_RenderRect(Renderer, @R);
 end;
 
-procedure DrawText(X, Y: Single; const S: string; C: TColor; Scale: Integer);
+{ all the characters side by side, white, to be tinted when drawn }
+function MakeFont(Big: Boolean): TImage;
+var
+  Pix: array of LongWord;
+  Ch, X, Y, W, H, Bits: Integer;
+  Tex: PSDL_Texture;
 begin
-  SetColor(C);
-  SDL_SetRenderScale(Renderer, Scale, Scale);
-  SDL_RenderDebugText(Renderer, Round(X) / Scale, Round(Y) / Scale, PAnsiChar(AnsiString(S)));
-  SDL_SetRenderScale(Renderer, 1, 1);
+  if Big then begin W := 16; H := 32; end else begin W := 8; H := 16; end;
+  SetLength(Pix, 95 * W * H);
+  for Ch := 32 to 126 do
+    for Y := 0 to H - 1 do
+    begin
+      if Big then Bits := BigFont[Ch, Y] else Bits := SmallFont[Ch, Y];
+      for X := 0 to W - 1 do
+        if Bits and (1 shl (W - 1 - X)) <> 0 then
+          Pix[Y * 95 * W + (Ch - 32) * W + X] := $FFFFFFFF;
+    end;
+  Tex := SDL_CreateTexture(Renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STATIC, 95 * W, H);
+  if Tex <> nil then SDL_UpdateTexture(Tex, nil, @Pix[0], 95 * W * 4);
+  Result := TImage.Create;
+  Result.Init(Tex, W, H);
+end;
+
+procedure FreeFonts;
+begin
+  FreeAndNil(FontImg[False]);
+  FreeAndNil(FontImg[True]);
+end;
+
+procedure DrawText(X, Y: Single; const S: string; C: TColor; Scale: Integer);
+var
+  Big: Boolean;
+  Font: TImage;
+  I, Ch, K: Integer;
+begin
+  Big := (Scale > 1) and not Odd(Scale);
+  if Big then K := Scale div 2 else K := Scale;
+  if FontImg[Big] = nil then FontImg[Big] := MakeFont(Big);
+  Font := FontImg[Big];
+  SDL_SetTextureColorMod(Font.FTex, (C shr 16) and $FF, (C shr 8) and $FF, C and $FF);
+  SDL_SetTextureAlphaMod(Font.FTex, C shr 24);
+  for I := 1 to Length(S) do
+  begin
+    Ch := Ord(S[I]);
+    if (Ch < 32) or (Ch > 126) then Ch := Ord('?');
+    Font.Draw(X + (I - 1) * 8 * Scale, Y, Ch - 32, False, 0, K);
+  end;
 end;
 
 procedure DrawTextCentered(Y: Single; const S: string; C: TColor; Scale: Integer);

@@ -202,12 +202,12 @@ begin
   Sprites.Draw;
   Str(Standing, A);
   Str(Goal, B);
-  DrawText(8, 8, 'POSTS ' + A + '/' + B, $FFFFFFFF, 2);
+  DrawText(8, 8, 'POSTS ' + A + '/' + B);
   Str(Trunc(Time_), A);
-  DrawText(ScreenW - 80, 8, A, $FFFFFFFF, 2);
+  DrawText(ScreenW - 48, 8, A);
   if Done then
   begin
-    DrawTextCentered(ScreenH div 2 - 24, 'FENCE UP!', $FFF0C040, 4);
+    DrawTextCentered(ScreenH div 2 - 48, 'FENCE UP!', $FFF0C040, 4);
     DrawTextCentered(ScreenH div 2 + 24, 'fire to play again', $FFFFFFFF, 2);
   end;
 end;

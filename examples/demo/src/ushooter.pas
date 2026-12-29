@@ -270,14 +270,14 @@ begin
   for I := 0 to High(Stars) do FillRect(Round(Stars[I].X), Round(Stars[I].Y), 2, 2, $FF8890B0);
   Sprites.Draw;
   Str(Score, S);
-  DrawText(8, 8, 'SCORE ' + S, $FFFFFFFF, 2);
+  DrawText(8, 8, 'SCORE ' + S);
   Str(Best, S);
-  DrawText(ScreenW - 176, 8, 'BEST ' + S, $FFFFFFFF, 2);
+  DrawText(ScreenW - 96, 8, 'BEST ' + S);
   Str(Lives, S);
-  DrawText(8, ScreenH - 24, S, $FFFFFFFF, 2);
+  DrawText(8, ScreenH - 24, S);
   if Lives = 0 then
   begin
-    DrawTextCentered(ScreenH div 2 - 24, 'GAME OVER', $FFF0C040, 4);
+    DrawTextCentered(ScreenH div 2 - 48, 'GAME OVER', $FFF0C040, 4);
     DrawTextCentered(ScreenH div 2 + 24, 'fire to play again', $FFFFFFFF, 2);
   end;
 end;

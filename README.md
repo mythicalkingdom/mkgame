@@ -6,7 +6,7 @@ used as a git submodule: a game holds only its own code and a `game.conf`.
 | unit | what |
 |---|---|
 | mgApp | window, fixed 60 Hz loop, splash screen, stack of scenes, pause box |
-| mgGfx | images and frame sheets (from text art or BMP), rectangles, built-in font, camera |
+| mgGfx | images and frame sheets (from text art or BMP), rectangles, built-in 8x16 / 16x32 font, camera |
 | mgSprite | sprites with animation, scale and hit box; lists with collisions, layers and depth sorting |
 | mgTiles | tile maps with scrolling and walls; free movement and maze-corridor movement |
 | mgInput | one set of buttons for keyboard, gamepad and touch; a pointer for menus |
@@ -62,5 +62,6 @@ The desktop uses the system's SDL3 (3.2 on Debian 13) and Android uses the bundl
 
 ## Third party
 
-`third_party/sdl3-pascal` is from SDL3-for-Pascal and `third_party/sdl3-android` is SDL's official Android
+The font is converted from Terminus Font (SIL Open Font License, `third_party/terminus-font/OFL.txt`) by
+`tools/make-font.py`. `third_party/sdl3-pascal` is from SDL3-for-Pascal and `third_party/sdl3-android` is SDL's official Android
 package, each under the zlib licence kept beside it. mkgame itself is GPL-3.0-or-later (see `LICENSE`).

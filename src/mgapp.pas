@@ -98,7 +98,7 @@ end;
 procedure TPauseScene.Draw;
 begin
   FillRect(0, 0, ScreenW, ScreenH, $A0000000);
-  DrawTextCentered(ScreenH div 2 - 16, 'PAUSED', $FFFFFFFF, 4);
+  DrawTextCentered(ScreenH div 2 - 32, 'PAUSED', $FFFFFFFF, 4);
 end;
 
 function TPauseScene.Back: Boolean;
@@ -138,8 +138,8 @@ begin
   A := Round(255 * EnsureRange(Min(T, Length_ - T) * 3, 0, 1));
   Big := Max(1, Min(6, ScreenW * 2 div 3 div (8 * Max(1, Length(Title)))));
   Clear($FF000000);
-  DrawTextCentered(ScreenH div 2 - 8 * Big, Title, (A shl 24) or $FFFFFF, Big);
-  DrawTextCentered(ScreenH div 2 + 16, Sub, (A shl 24) or $A0A0A0, 2);
+  DrawTextCentered(ScreenH div 2 - 16 * Big, Title, (A shl 24) or $FFFFFF, Big);
+  DrawTextCentered(ScreenH div 2 + 16, Sub, (A shl 24) or $A0A0A0);
 end;
 
 procedure AddOp(Op: TOp; Scene: TScene);
@@ -356,6 +356,7 @@ begin
     FreeAndNil(Stack);
     SoundDone;
     InputDone;
+    FreeFonts;
     if Renderer <> nil then SDL_DestroyRenderer(Renderer);
     if Window <> nil then SDL_DestroyWindow(Window);
     Renderer := nil;

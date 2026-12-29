@@ -54,7 +54,7 @@ var
 
 begin
   Cols := Fit(ScreenW);
-  Rows := Fit(ScreenH - 16);   { room for the score }
+  Rows := Fit(ScreenH - 32);   { room for the score }
   Result := nil;
   SetLength(Result, Rows);
   for R := 0 to Rows - 1 do
@@ -242,12 +242,12 @@ begin
   Map.Draw;
   Sprites.Draw;
   Str(Score, S);
-  DrawText(8, ScreenH - 8, S);
+  DrawText(8, ScreenH - 16, S);
   if Over <> '' then
   begin
-    FillRect((ScreenW - 340) div 2, ScreenH div 2 - 48, 340, 96, $E0000000);
-    DrawTextCentered(ScreenH div 2 - 32, Over, $FFF0C040, 4);
-    DrawTextCentered(ScreenH div 2 + 16, 'fire to play again', $FFFFFFFF, 2);
+    FillRect((ScreenW - 340) div 2, ScreenH div 2 - 60, 340, 112, $E0000000);
+    DrawTextCentered(ScreenH div 2 - 52, Over, $FFF0C040, 4);
+    DrawTextCentered(ScreenH div 2 + 24, 'fire to play again', $FFFFFFFF, 2);
   end;
 end;
 

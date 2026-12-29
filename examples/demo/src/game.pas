@@ -15,12 +15,12 @@ uses
 const
   Items: array[0..2] of string = ('STAR SWEEP', 'CRUMB RUN', 'YARD WORK');
   Hints: array[0..2] of string = ('formation shooter', 'maze chase', 'tilted view, scrolling');
-  Line = 56;
+  Line = 60;
 
 { the menu sits in the middle of any screen shape }
 function Top: Integer;
 begin
-  Result := ScreenH div 2 - 56;
+  Result := ScreenH div 2 - 60;
 end;
 
 function BarW: Integer;
@@ -61,8 +61,8 @@ begin
   if Pressed(btFire) or Pressed(btStart) then Start;
   if PointerPressed then
   begin
-    I := Trunc((PointerY - Top + 12) / Line);
-    if (PointerY >= Top - 12) and (I <= High(Items)) then
+    I := Trunc((PointerY - Top + 8) / Line);
+    if (PointerY >= Top - 8) and (I <= High(Items)) then
     begin
       Sel := I;
       Start;
@@ -76,19 +76,19 @@ var
   C: TColor;
 begin
   Clear($FF18203A);
-  DrawTextCentered(40, 'MKGAME DEMO', $FFF0C040, 4);
+  DrawTextCentered(24, 'MKGAME DEMO', $FFF0C040, 4);
   for I := 0 to High(Items) do
   begin
     if I = Sel then
     begin
-      FillRect((ScreenW - BarW) div 2, Top + I * Line - 10, BarW, 48, $FF3C64C8);
+      FillRect((ScreenW - BarW) div 2, Top + I * Line - 8, BarW, 56, $FF3C64C8);
       C := $FFFFFFFF;
     end
     else
       C := $FFA8ACB8;
     DrawTextCentered(Top + I * Line - 4, Items[I], C, 2);
     if I = Sel then C := $FFD0D8F0 else C := $FF808898;
-    DrawTextCentered(Top + I * Line + 20, Hints[I], C);
+    DrawTextCentered(Top + I * Line + 28, Hints[I], C);
   end;
 end;
 
