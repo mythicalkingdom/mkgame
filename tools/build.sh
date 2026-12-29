@@ -1,16 +1,18 @@
 #!/bin/sh
 # Build a game that uses mkgame.
-#   build.sh GAMEDIR [desktop|run|android|install]
+#   build.sh GAMEDIR [desktop|run|windows|android|install]
 #     desktop  GAMEDIR/build/desktop/NAME          (default)
 #     run      build for the desktop and start it
+#     windows  GAMEDIR/build/NAME-VERSION-win64.zip (and the same files in build/windows/NAME)
 #     android  GAMEDIR/build/NAME-debug.apk
 #     install  android, then install and start it on the connected phone or emulator
 # A game folder holds game.conf, src/game.pas (unit "game" with procedure RunGame), and optionally
 # assets/ (BMP, WAV ...) and icon.png.
-# Paths can be overridden with FPC, FPC_ANDROID, FPC_ANDROID_UNITS, ANDROID_CROSS_BIN, ANDROID_HOME, NDK_ROOT.
+# Paths can be overridden with FPC, FPC_ANDROID, FPC_ANDROID_UNITS, ANDROID_CROSS_BIN, ANDROID_HOME, NDK_ROOT,
+# FPC_WIN64, WIN64_UNITS.
 set -e
 ENGINE=$(cd "$(dirname "$0")/.." && pwd)
-[ -n "$1" ] && [ -f "$1/game.conf" ] || { echo "usage: $0 GAMEDIR [desktop|run|android|install]   (GAMEDIR holds game.conf)"; exit 1; }
+[ -n "$1" ] && [ -f "$1/game.conf" ] || { echo "usage: $0 GAMEDIR [desktop|run|windows|android|install]   (GAMEDIR holds game.conf)"; exit 1; }
 GAME=$(cd "$1" && pwd)
 WHAT=${2:-desktop}
 
@@ -32,14 +34,8 @@ DEFS=
 case $SCREEN in wide) ;; classic) DEFS=-dMG_CLASSIC ;; *) echo "game.conf: SCREEN is wide (16:9) or classic (4:3)"; exit 1 ;; esac
 case $ORIENTATION in landscape) ;; portrait) DEFS="$DEFS -dMG_PORTRAIT" ;; *) echo "game.conf: ORIENTATION is landscape or portrait"; exit 1 ;; esac
 
-case $WHAT in
-desktop|run)
-  OUT=$B/desktop
-  mkdir -p "$OUT/units"
-  # the linker wants the name libSDL3.so; without the -dev package only libSDL3.so.0 is installed
-  SO=$(ls /usr/lib/*-linux-gnu/libSDL3.so.0 2>/dev/null | head -1)
-  [ -n "$SO" ] || { echo "SDL3 not found: sudo apt install libsdl3-0"; exit 1; }
-  ln -sf "$SO" "$OUT/units/libSDL3.so"
+# the program around the game, for the desktop systems
+launcher() {
   cat > "$GEN/launcher.pas" <<PAS
 program launcher;
 {\$mode objfpc}{\$H+}
@@ -50,12 +46,48 @@ begin
   RunGame;
 end.
 PAS
+}
+
+case $WHAT in
+desktop|run)
+  OUT=$B/desktop
+  mkdir -p "$OUT/units"
+  # the linker wants the name libSDL3.so; without the -dev package only libSDL3.so.0 is installed
+  SO=$(ls /usr/lib/*-linux-gnu/libSDL3.so.0 2>/dev/null | head -1)
+  [ -n "$SO" ] || { echo "SDL3 not found: sudo apt install libsdl3-0"; exit 1; }
+  ln -sf "$SO" "$OUT/units/libSDL3.so"
+  launcher
   # -B: a changed SCREEN or ORIENTATION must reach units already compiled
   ${FPC:-fpc} -B $DEFS -O2 -XX -CX -ve0 -l- -Fu"$SDLPAS" -Fi"$SDLPAS" -Fu"$ENGINE/src" -Fu"$GAME/src" \
     -FU"$OUT/units" -FE"$OUT" -o"$NAME" -Fl"$OUT/units" "$GEN/launcher.pas"
   [ -d "$GAME/assets" ] && ln -sfn "$GAME/assets" "$OUT/assets"
   echo "built $OUT/$NAME"
   [ "$WHAT" = run ] && exec "$OUT/$NAME"
+  exit 0
+  ;;
+windows)
+  # cross-compiled from Linux: ppcrossx64 and the win64 RTL (both from fpcupdeluxe) and mingw-w64 binutils
+  FPC_WIN64=${FPC_WIN64:-$HOME/fpcupdeluxe/fpc/bin/x86_64-linux/ppcrossx64}
+  WIN64_UNITS=${WIN64_UNITS:-$HOME/fpcupdeluxe/fpcsrc/rtl/units/x86_64-win64}
+  [ -x "$FPC_WIN64" ] && [ -d "$WIN64_UNITS" ] || { echo "no win64 cross compiler: build it in fpcupdeluxe (win64-x86_64)"; exit 1; }
+  command -v x86_64-w64-mingw32-ld >/dev/null || { echo "sudo apt install binutils-mingw-w64-x86-64"; exit 1; }
+  OUT=$B/windows/$NAME
+  rm -rf "$B/windows"
+  mkdir -p "$OUT" "$B/windows/units"
+  launcher
+  # -n: no Linux unit paths from fpc.cfg.  -WG: a window program, with no console behind it
+  "$FPC_WIN64" -n -B $DEFS -Twin64 -Px86_64 -WG -O2 -XX -CX -Xs -ve0 -l- -XPx86_64-w64-mingw32- \
+    -Fu"$WIN64_UNITS" -Fu"$SDLPAS" -Fi"$SDLPAS" -Fu"$ENGINE/src" -Fu"$GAME/src" \
+    -FU"$B/windows/units" -FE"$OUT" -o"$NAME.exe" "$GEN/launcher.pas"
+  cp "$ENGINE/third_party/sdl3-windows/SDL3.dll" "$OUT/"
+  cp "$ENGINE/third_party/sdl3-windows/LICENSE.txt" "$OUT/SDL3-LICENSE.txt"
+  cp "$ENGINE/third_party/terminus-font/OFL.txt" "$OUT/FONT-LICENSE.txt"
+  [ -f "$GAME/LICENSE" ] && cp "$GAME/LICENSE" "$OUT/LICENSE.txt"
+  [ -d "$GAME/assets" ] && cp -rL "$GAME/assets" "$OUT/assets"
+  ZIP=$B/$NAME-$VERSION-win64.zip
+  rm -f "$ZIP"
+  (cd "$B/windows" && zip -q -r "$ZIP" "$NAME")
+  echo "built $ZIP"
   exit 0
   ;;
 android|install) ;;

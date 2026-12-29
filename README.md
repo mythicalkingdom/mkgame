@@ -63,5 +63,6 @@ The desktop uses the system's SDL3 (3.2 on Debian 13) and Android uses the bundl
 ## Third party
 
 The font is converted from Terminus Font (SIL Open Font License, `third_party/terminus-font/OFL.txt`) by
-`tools/make-font.py`. `third_party/sdl3-pascal` is from SDL3-for-Pascal and `third_party/sdl3-android` is SDL's official Android
+`tools/make-font.py`. `third_party/sdl3-windows` holds SDL's official 64 bit `SDL3.dll` (3.4.18), shipped by
+`tools/build.sh GAMEDIR windows`. `third_party/sdl3-pascal` is from SDL3-for-Pascal and `third_party/sdl3-android` is SDL's official Android
 package, each under the zlib licence kept beside it. mkgame itself is GPL-3.0-or-later (see `LICENSE`).
