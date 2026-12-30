@@ -21,6 +21,10 @@ var
   TouchControls: Boolean = True;
   TouchAlt: Boolean = False;
   TouchSeen: Boolean;
+  { A fixed four arrow pad at the lower left in place of the stick: the way pressed is the way
+    from its middle to the finger, so a thumb can roll from arrow to arrow.  For maze games. }
+  TouchPad: Boolean;
+  PadLift: Integer = 8;            { space left below the pad }
 
 function Held(B: TButton): Boolean;
 function Pressed(B: TButton): Boolean;     { went down in this step }
@@ -56,6 +60,22 @@ var
 function StickRange: Integer;
 begin
   Result := Max(12, ScreenH div 9);
+end;
+
+{ half the width of the arrow pad, and where its middle is }
+function PadRadius: Integer;
+begin
+  Result := ScreenH div 6;
+end;
+
+function PadX: Single;
+begin
+  Result := PadRadius + 4;
+end;
+
+function PadY: Single;
+begin
+  Result := ScreenH - PadLift - PadRadius;
 end;
 
 function Held(B: TButton): Boolean;
@@ -127,6 +147,8 @@ begin
     X0 := X; Y0 := Y;
     { a menu tap must not count as Fire as well }
     if not TouchControls then Role := rPoint
+    else if TouchPad and (X < ScreenW / 2) and (Hypot(X - PadX, Y - PadY) > 2 * PadRadius) then
+      Role := rPoint      { nowhere near the pad }
     else if X < ScreenW / 2 then Role := rStick
     else if TouchAlt and (Y < ScreenH / 2) then
     begin
@@ -211,6 +233,18 @@ var
     if AY > Dead then Include(Now_, btDown);
   end;
 
+  { a finger on the arrow pad: the nearer axis, or both near a diagonal, like two keys }
+  procedure Arrows(DX, DY: Single);
+  var
+    Most: Single;
+  begin
+    if Hypot(DX, DY) < PadRadius / 6 then Exit;
+    Most := Max(Abs(DX), Abs(DY));
+    if Abs(DX) < 0.6 * Most then DX := 0;
+    if Abs(DY) < 0.6 * Most then DY := 0;
+    Analog(Sign(DX), Sign(DY));
+  end;
+
 begin
   Before := Now_;
   Now_ := Latched;
@@ -248,7 +282,9 @@ begin
       if Role <> rNone then Any := True;
       if TouchControls then
         case Role of
-          rStick: Analog((Fingers[I].X - X0) / StickRange, (Fingers[I].Y - Y0) / StickRange);
+          rStick:
+            if TouchPad then Arrows(Fingers[I].X - PadX, Fingers[I].Y - PadY)
+            else Analog((Fingers[I].X - X0) / StickRange, (Fingers[I].Y - Y0) / StickRange);
           rFire: Include(Now_, btFire);
           rAlt: Include(Now_, btAlt);
         end;
@@ -264,6 +300,37 @@ begin
   PointerLatch := False;
 end;
 
+{ the four arrows, each lit while its way is held }
+procedure DrawPad;
+var
+  Key: Integer;
+
+  procedure Arrow(B: TButton; DX, DY: Integer);
+  var
+    CX, CY: Single;
+    I, Half: Integer;
+    Fill: TColor;
+  begin
+    CX := PadX + DX * Key;
+    CY := PadY + DY * Key;
+    if B in Now_ then Fill := $90FFFFFF else Fill := $40000000;
+    FillRect(CX - Key / 2, CY - Key / 2, Key, Key, Fill);
+    FrameRect(CX - Key / 2, CY - Key / 2, Key, Key, $A0FFFFFF);
+    { a triangle pointing outward, a row or column at a time }
+    Half := Key div 4;
+    for I := 0 to Half do
+      if DX = 0 then FillRect(CX - I, CY + DY * (Half div 2 - I), 2 * I + 1, 1, $E0FFFFFF)
+      else FillRect(CX + DX * (Half div 2 - I), CY - I, 1, 2 * I + 1, $E0FFFFFF);
+  end;
+
+begin
+  Key := 2 * PadRadius div 3;
+  Arrow(btUp, 0, -1);
+  Arrow(btDown, 0, 1);
+  Arrow(btLeft, -1, 0);
+  Arrow(btRight, 1, 0);
+end;
+
 procedure DrawTouchControls;
 var
   I, S, Size, Knob: Integer;
@@ -272,9 +339,10 @@ begin
   S := StickRange;
   Size := ScreenH div 8;
   Knob := S div 4;
+  if TouchPad then DrawPad;
   for I := 0 to MaxFingers - 1 do
     with Fingers[I] do
-      if Role = rStick then
+      if (Role = rStick) and not TouchPad then
       begin
         FrameRect(X0 - S, Y0 - S, 2 * S, 2 * S, $60FFFFFF);
         FillRect(EnsureRange(X, X0 - S, X0 + S) - Knob, EnsureRange(Y, Y0 - S, Y0 + S) - Knob,

@@ -46,7 +46,8 @@ than the game shrinks it to fit. Lay things out from `ScreenW` and `ScreenH`.
 
 Derive scenes from `TScene` (`Enter`, `Update`, `Draw`, `Suspend`, `Back`) and start the first with `RunApp`. Move
 between them with `GoScene`, `PushScene` and `PopScene`; the app frees them. Set `Touch := False` in the constructor
-of a menu, so that taps are only pointer presses. `examples/demo` shows a shooter, a maze chase and a scrolling,
+of a menu, so that taps are only pointer presses. On touch the left half is a stick; a maze game can set
+`TouchPad := True` for a fixed four arrow pad instead. `examples/demo` shows a shooter, a maze chase and a scrolling,
 depth-sorted yard.
 
 ## Needs
