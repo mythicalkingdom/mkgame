@@ -1,6 +1,6 @@
 # mkgame
 
-A small 2D game layer for retro style games in Free Pascal, on SDL3, for Linux desktop and Android. Made to be
+A small 2D game layer for retro style games in Free Pascal, on SDL3, for Linux desktop, Windows and Android. Made to be
 used as a git submodule: a game holds only its own code and a `game.conf`.
 
 | unit | what |
@@ -13,10 +13,13 @@ used as a git submodule: a game holds only its own code and a `game.conf`.
 | mgSound | generated effects, WAV effects, looping music |
 | mgStore | asset paths; saved settings and high scores |
 
+See the [programmer's guide](docs/programmers-guide.md) for how it works and a reference to every unit.
+
 ## Start a game
 
     mkgame/tools/new-game.sh mygame          # game.conf, src/game.pas, .gitignore
     mkgame/tools/build.sh mygame run         # desktop
+    mkgame/tools/build.sh mygame windows     # mygame/build/mygame-0.1-win64.zip
     mkgame/tools/build.sh mygame android     # mygame/build/mygame-debug.apk
     mkgame/tools/build.sh mygame install     # the same, then install and start on a phone or emulator
 
@@ -53,9 +56,11 @@ depth-sorted yard.
 ## Needs
 
 Desktop: FPC 3.2 and `libsdl3-0`. Android: FPC Android cross compilers (fpcupdeluxe), Android SDK, NDK r22b, JDK 17+.
-`tools/build.sh` lists the variables that override the paths. Windows and macOS builds are not set up.
+Windows (cross-compiled from Linux): the win64 cross compiler
+(fpcupdeluxe), `binutils-mingw-w64-x86-64` and `zip`. `tools/build.sh` lists the variables that override the paths.
+macOS builds are not set up.
 
-The desktop uses the system's SDL3 (3.2 on Debian 13) and Android uses the bundled 3.4: avoid calls newer than 3.2.
+The desktop uses the system's SDL3 (3.2 on Debian 13) while Windows and Android use the bundled 3.4: avoid calls newer than 3.2.
 
 ## Tests
 
